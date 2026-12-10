@@ -1,0 +1,191 @@
+using SeriousGameBPD.Core;
+using SeriousGameBPD.Data;
+using SeriousGameBPD.World;
+using UnityEngine;
+
+namespace SeriousGameBPD.Audio
+{
+    /// <summary>
+    /// Conecta el departamento con el proyecto Wwise: ambiente, pulso,
+    /// recinto, superficie, bloque horario e impulsividad.
+    /// </summary>
+    public class WwiseHouse : MonoBehaviour
+    {
+        HouseContext _ctx;
+        HouseLayout _layout;
+        WwiseFootsteps _steps;
+        string _room = "";
+        string _surface = "";
+        DayBlock _block;
+
+        public static void Install(HouseContext ctx)
+        {
+            if (ctx == null) return;
+            var house = ctx.GetComponent<WwiseHouse>();
+            if (house == null)
+                house = ctx.gameObject.AddComponent<WwiseHouse>();
+            house.Begin(ctx);
+        }
+
+        void Begin(HouseContext ctx)
+        {
+            _ctx = ctx;
+            _layout = FindFirstObjectByType<HouseLayout>();
+
+            string banks = Application.streamingAssetsPath + "/Audio/GeneratedSoundBanks/Windows";
+            if (!WwiseAudio.TryStart(banks))
+                return;
+
+            var eye = ctx.Player != null ? ctx.Player.Eye : null;
+            if (eye != null)
+                WwiseAudio.SetTransform(WwiseAudio.ListenerId, eye.transform);
+
+            AddEmitter(ctx.Phone);
+            AddEmitter(ctx.Door);
+            if (_layout != null)
+            {
+                AddEmitter(_layout.Laptop);
+                AddEmitter(_layout.Sink);
+                AddEmitter(_layout.Bed);
+                AddEmitter(_layout.Window);
+                AddEmitter(_layout.Fridge);
+                AddEmitter(_layout.Couch);
+                AddEmitter(_layout.Coffee);
+                AddEmitter(_layout.Mirror);
+            }
+
+            if (ctx.Player != null)
+            {
+                _steps = ctx.Player.GetComponent<WwiseFootsteps>();
+                if (_steps == null)
+                    _steps = ctx.Player.gameObject.AddComponent<WwiseFootsteps>();
+            }
+
+            WwiseAudio.SetState("Precipitacion", "Seco");
+            WwiseAudio.SetState("Gender", "Boy");
+            WwiseAudio.SetRTPC("IntensidadViento", 15f);
+
+            var affect = GameSession.Instance != null ? GameSession.Instance.Affect : null;
+            if (affect != null)
+            {
+                affect.Changed += OnAffect;
+                OnAffect();
+            }
+
+            if (ctx.Clock != null)
+            {
+                ctx.Clock.Changed += OnClock;
+                ApplyBlock(ctx.Clock.Block);
+            }
+
+            ApplyZone(true);
+            WwiseAudio.Post("Play_Amb_Departamento", WwiseAudio.ListenerId);
+            WwiseAudio.Post("Play_Body_Heartbeat", WwiseAudio.ListenerId);
+        }
+
+        static void AddEmitter(Component host)
+        {
+            if (host == null) return;
+            if (host.GetComponent<WwiseEmitter>() == null)
+                host.gameObject.AddComponent<WwiseEmitter>();
+        }
+
+        void Update()
+        {
+            if (!WwiseAudio.Ready || _ctx == null) return;
+
+            var eye = _ctx.Player != null ? _ctx.Player.Eye : null;
+            if (eye != null)
+                WwiseAudio.SetTransform(WwiseAudio.ListenerId, eye.transform);
+
+            ApplyZone(false);
+        }
+
+        void LateUpdate()
+        {
+            if (WwiseAudio.Ready)
+                WwiseAudio.Tick();
+        }
+
+        void OnDestroy()
+        {
+            if (_ctx != null && _ctx.Clock != null)
+                _ctx.Clock.Changed -= OnClock;
+            var affect = GameSession.Instance != null ? GameSession.Instance.Affect : null;
+            if (affect != null)
+                affect.Changed -= OnAffect;
+
+            if (WwiseAudio.Ready)
+            {
+                WwiseAudio.Post("Stop_Amb_Departamento", WwiseAudio.ListenerId);
+                WwiseAudio.Post("Stop_Body_Heartbeat", WwiseAudio.ListenerId);
+                WwiseAudio.Shutdown();
+            }
+        }
+
+        void OnAffect()
+        {
+            var affect = GameSession.Instance != null ? GameSession.Instance.Affect : null;
+            if (affect == null) return;
+            WwiseAudio.SetRTPC("Impulsividad", affect.Impulsivity);
+        }
+
+        void OnClock()
+        {
+            if (_ctx != null && _ctx.Clock != null)
+                ApplyBlock(_ctx.Clock.Block);
+        }
+
+        void ApplyBlock(DayBlock block)
+        {
+            if (block == _block && _room != "") return;
+            _block = block;
+            WwiseAudio.SetState("Bloque", block.ToString());
+        }
+
+        void ApplyZone(bool force)
+        {
+            if (_ctx == null || _ctx.Player == null) return;
+            Vector3 world = _ctx.Player.transform.position;
+            Vector3 local = _layout != null
+                ? _layout.transform.InverseTransformPoint(world)
+                : world;
+
+            Resolve(local, out string room, out string surface);
+            if (!force && room == _room && surface == _surface) return;
+
+            _room = room;
+            _surface = surface;
+            WwiseAudio.SetState("Recinto", room);
+            if (_steps != null)
+                WwiseAudio.SetSwitch("Surface", surface, _steps.Id);
+        }
+
+        public static void Resolve(Vector3 local, out string room, out string surface)
+        {
+            bool bath = local.x >= 0f && local.x <= 4.4f && local.z >= 6.2f && local.z <= 10.4f;
+            bool bedroom = local.x >= 0f && local.x <= 5.2f && local.z >= 0f && local.z < 6.2f;
+            bool carpet = local.x >= 6.2f && local.x <= 8.2f && local.z >= 4.1f && local.z <= 5.4f;
+            bool kitchen = local.x >= 11f && local.x <= 13.6f && local.z >= 2.5f && local.z <= 6.5f;
+
+            if (bath)
+            {
+                room = "Bath";
+                surface = "FS_Bath";
+                return;
+            }
+
+            if (bedroom)
+            {
+                room = "Dormitorio";
+                surface = "FS_Madera";
+                return;
+            }
+
+            room = "Estar";
+            if (carpet) surface = "FS_Carpet";
+            else if (kitchen) surface = "FS_Kitchen";
+            else surface = "FS_Madera";
+        }
+    }
+}

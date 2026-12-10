@@ -1,3 +1,4 @@
+using SeriousGameBPD.Audio;
 using SeriousGameBPD.Core;
 using SeriousGameBPD.Data;
 using SeriousGameBPD.Presentation;
@@ -152,6 +153,8 @@ namespace SeriousGameBPD.World
 
             var interactor = _ctx.Player.gameObject.AddComponent<PlayerInteractor>();
             interactor.Setup(_ctx.Player.Eye, hud);
+
+            WwiseHouse.Install(_ctx);
 
             _ctx.Director = gameObject.AddComponent<DayDirector>();
             _ctx.Director.Setup(_ctx);

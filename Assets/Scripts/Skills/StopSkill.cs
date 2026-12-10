@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using SeriousGameBPD.Audio;
 using SeriousGameBPD.Data;
 using SeriousGameBPD.Presentation;
 using UnityEngine;
@@ -43,6 +44,8 @@ namespace SeriousGameBPD.Skills
 
             var hint = UITheme.Text(overlay, "Hint", def != null ? def.howToUse : "", 22, UITheme.TextMuted, TextAnchor.UpperCenter);
             UITheme.Stretch(hint.rectTransform, new Vector2(0.15f, 0.28f), new Vector2(0.85f, 0.44f), Vector2.zero, Vector2.zero);
+
+            WwiseAudio.Post("Play_Body_Breath", WwiseAudio.ListenerId);
 
             string[] steps =
             {

@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "wwise": {
+      "command": "C:\\Users\\emili\\.cursor\\mcp-servers\\mcp_wwise\\wwise-mcp\\.venv\\Scripts\\python.exe",
+      "args": ["server.py"],
+      "cwd": "C:\\Users\\emili\\.cursor\\mcp-servers\\mcp_wwise\\wwise-mcp",
+      "env": {
+        "WWISE_WAAPI_PORT": "8080"
+      }
+    }
+  }
+}

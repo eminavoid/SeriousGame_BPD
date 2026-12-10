@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using SeriousGameBPD.Core;
+using SeriousGameBPD.Audio;
 using SeriousGameBPD.Data;
 using UnityEngine;
 
@@ -147,6 +148,7 @@ namespace SeriousGameBPD.World
                 _ctx.Thoughts?.Show("Una notificación en el notebook. 'esto podría mejorar'.");
                 if (_ctx.Laptop != null)
                     _ctx.Laptop.Prompt = "Abrir el mail / comentario";
+                WwiseAudio.Post("Play_Laptop_Notify", _ctx.Laptop);
             }
             else if (evt.worldAnchorId == WorldAnchorIds.Couch)
             {
@@ -166,6 +168,8 @@ namespace SeriousGameBPD.World
             else if (evt.worldAnchorId == WorldAnchorIds.Bed)
             {
                 _ctx.Thoughts?.Show("La casa se apaga. El día pide cierre — o rumia.");
+                var layout = FindFirstObjectByType<HouseLayout>();
+                WwiseAudio.Post("Play_Bed_Sheets", layout != null ? layout.Bed : null);
             }
         }
 

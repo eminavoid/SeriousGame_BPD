@@ -86,7 +86,9 @@ namespace SeriousGameBPD.World
                 AddBubble("Hey, cómo estás? Tengo un rato libre", me: true);
                 yield return new WaitForSecondsRealtime(0.6f);
                 _status.text = "visto · escribiendo…";
+                HouseContext.Instance?.Phone?.BeginTyping();
                 yield return new WaitForSecondsRealtime(1.6f);
+                HouseContext.Instance?.Phone?.EndTyping();
                 _status.text = "visto";
                 AddBubble("Se detuvo. El silencio pesa más que un no.", me: false, thought: true);
                 AddBubble(evt.body, me: false, thought: true);
@@ -132,6 +134,7 @@ namespace SeriousGameBPD.World
         {
             Clear(_optionsRoot);
             AddBubble(opt.label, me: true);
+            HouseContext.Instance?.Phone?.TypeBriefly();
 
             if (opt.requiresSkillOffer && opt.suggestedSkill != SkillId.None && _skills.TryGet(opt.suggestedSkill, out _))
             {

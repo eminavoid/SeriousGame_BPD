@@ -1,3 +1,4 @@
+using SeriousGameBPD.Audio;
 using SeriousGameBPD.Data;
 using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
@@ -9,12 +10,10 @@ namespace SeriousGameBPD.World
     public class PhoneController : MonoBehaviour
     {
         Interactable _interactable;
-        AudioSource _audio;
         Vector3 _rest;
         bool _buzzing;
-        float _buzzTimer;
         DayEvent _pending;
-        AudioClip _buzzClip;
+        bool _typing;
         MeshRenderer _renderer;
         MaterialPropertyBlock _block;
 
@@ -28,13 +27,6 @@ namespace SeriousGameBPD.World
         {
             _interactable = interactable;
             _rest = transform.localPosition;
-            _audio = gameObject.AddComponent<AudioSource>();
-            _audio.playOnAwake = false;
-            _audio.spatialBlend = 1f;
-            _audio.minDistance = 0.4f;
-            _audio.maxDistance = 8f;
-            _buzzClip = ProceduralAudio.Beep(180f, 0.18f, 0.4f);
-            _audio.clip = _buzzClip;
             SetNotify(0f);
         }
 
@@ -45,6 +37,8 @@ namespace SeriousGameBPD.World
             if (_interactable != null)
                 _interactable.Prompt = "Atender el celular (vibra)";
             SetNotify(1f);
+            WwiseAudio.Post("Play_Phone_Notify", this);
+            WwiseAudio.Post("Play_Phone_Buzz", this);
         }
 
         public void StopBuzzing()
@@ -55,6 +49,8 @@ namespace SeriousGameBPD.World
             if (_interactable != null)
                 _interactable.Prompt = "Mirar el celular";
             SetNotify(0f);
+            EndTyping();
+            WwiseAudio.Post("Stop_Phone_Buzz", this);
             StopRumble();
         }
 
@@ -83,7 +79,6 @@ namespace SeriousGameBPD.World
         {
             if (!_buzzing) return;
 
-            _buzzTimer -= Time.deltaTime;
             float shake = 0.012f + (HouseContext.Instance != null &&
                                     HouseContext.Instance.SessionAffectHigh ? 0.02f : 0f);
             transform.localPosition = _rest + new Vector3(
@@ -91,21 +86,38 @@ namespace SeriousGameBPD.World
                 Mathf.Cos(Time.time * 70f) * shake,
                 0f);
 
-            if (_buzzTimer <= 0f)
-            {
-                _buzzTimer = 1.15f;
-                if (_audio != null && _buzzClip != null)
-                    _audio.Play();
 #if ENABLE_INPUT_SYSTEM
-                var pad = Gamepad.current;
-                if (pad != null)
-                    pad.SetMotorSpeeds(0.25f, 0.55f);
-#endif
-            }
-            else if (_buzzTimer < 0.85f)
+            var pad = Gamepad.current;
+            if (pad != null)
             {
-                StopRumble();
+                float phase = Time.time % 1.15f;
+                if (phase < 0.3f)
+                    pad.SetMotorSpeeds(0.25f, 0.55f);
+                else
+                    pad.SetMotorSpeeds(0f, 0f);
             }
+#endif
+        }
+
+        public void BeginTyping()
+        {
+            if (_typing) return;
+            _typing = true;
+            WwiseAudio.Post("Play_Phone_Typing", this);
+        }
+
+        public void EndTyping()
+        {
+            if (!_typing) return;
+            _typing = false;
+            WwiseAudio.Post("Stop_Phone_Typing", this);
+        }
+
+        public void TypeBriefly()
+        {
+            BeginTyping();
+            CancelInvoke(nameof(EndTyping));
+            Invoke(nameof(EndTyping), 0.45f);
         }
 
         static void StopRumble()

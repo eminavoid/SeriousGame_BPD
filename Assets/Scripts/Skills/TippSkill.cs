@@ -1,6 +1,8 @@
 using System;
 using System.Collections;
+using SeriousGameBPD.Audio;
 using SeriousGameBPD.Data;
+using SeriousGameBPD.World;
 using SeriousGameBPD.Presentation;
 using UnityEngine;
 using UnityEngine.UI;
@@ -43,6 +45,10 @@ namespace SeriousGameBPD.Skills
                 26, UITheme.TextPrimary, TextAnchor.MiddleCenter);
             UITheme.Stretch(body.rectTransform, new Vector2(0.12f, 0.68f), new Vector2(0.88f, 0.82f), Vector2.zero, Vector2.zero);
 
+            var layout = FindFirstObjectByType<HouseLayout>();
+            var sink = layout != null ? layout.Sink : null;
+            WwiseAudio.Post("Play_Sink_Water", sink);
+
             var step = UITheme.Text(overlay, "Step", "", 30, UITheme.AccentWarm, TextAnchor.MiddleCenter);
             UITheme.Stretch(step.rectTransform, new Vector2(0.1f, 0.40f), new Vector2(0.9f, 0.66f), Vector2.zero, Vector2.zero);
 
@@ -62,6 +68,8 @@ namespace SeriousGameBPD.Skills
             for (int i = 0; i < steps.Length; i++)
             {
                 step.text = steps[i];
+                if (i == 2)
+                    WwiseAudio.Post("Play_Body_Breath", WwiseAudio.ListenerId);
                 float t = 0f;
                 float dur = i == 2 ? 4.5f : 2.2f;
                 while (t < dur)
@@ -84,6 +92,7 @@ namespace SeriousGameBPD.Skills
             skip.onClick.AddListener(() => { success = false; decided = true; });
 
             while (!decided) yield return null;
+            WwiseAudio.Post("Stop_Sink_Water", sink);
             Destroy(overlay.gameObject);
             if (success) onDone?.Invoke();
             else onCancel?.Invoke();

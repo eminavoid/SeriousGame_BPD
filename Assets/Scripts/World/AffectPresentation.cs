@@ -10,12 +10,10 @@ namespace SeriousGameBPD.World
         Camera _eye;
         AffectState _state;
         Image _vignette;
-        AudioSource _heart;
         Light _sun;
         float _baseFov = 70f;
         float _baseLight = 1.6f;
         float _wave;
-        float _heartTimer;
 
         public void Setup(Camera eye, AffectState state, Transform hudParent, Light sun)
         {
@@ -33,12 +31,6 @@ namespace SeriousGameBPD.World
             _vignette = vg.GetComponent<Image>();
             _vignette.raycastTarget = false;
             vg.SetAsFirstSibling();
-
-            _heart = gameObject.AddComponent<AudioSource>();
-            _heart.playOnAwake = false;
-            _heart.spatialBlend = 0f;
-            _heart.clip = ProceduralAudio.Heartbeat();
-            _heart.volume = 0.35f;
         }
 
         public void PulseWave(float amount = 1f)
@@ -90,17 +82,6 @@ namespace SeriousGameBPD.World
                     night = Mathf.InverseLerp(20f * 60f, 22.5f * 60f, clock.Minutes);
                 _sun.intensity = Mathf.Lerp(_baseLight, 0.35f, night);
                 _sun.color = Color.Lerp(new Color(1f, 0.96f, 0.9f), new Color(0.45f, 0.5f, 0.7f), night);
-            }
-
-            if (_state.IsDysregulated || _wave > 0.4f)
-            {
-                _heartTimer -= Time.unscaledDeltaTime;
-                if (_heartTimer <= 0f && _heart != null && _heart.clip != null)
-                {
-                    _heart.pitch = 0.95f + impl * 0.25f;
-                    _heart.Play();
-                    _heartTimer = Mathf.Lerp(1.15f, 0.55f, impl);
-                }
             }
         }
     }
