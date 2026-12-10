@@ -1,19 +1,26 @@
+using SeriousGameBPD.World;
 using UnityEngine;
 
 namespace SeriousGameBPD.Audio
 {
     /// <summary>
-    /// Un Play_Footstep cada medio segundo mientras el personaje se desplaza.
-    /// El paso no es un loop de Wwise: si se queda quieto, el evento no se vuelve a postear.
+    /// Un paso por cada tramo caminado. El ritmo sale de la distancia,
+    /// así que el sonido cae con el pie y se corta al frenar.
     /// </summary>
     public class WwiseFootsteps : MonoBehaviour
     {
-        const float StepInterval = 0.5f;
-        const float MinSpeed = 0.35f;
+        const float Stride = 1.5f;
+        const float FirstStep = 0.65f;
+        const float MinSpeed = 0.45f;
+        const float StopGrace = 0.18f;
+        const float Teleport = 1.5f;
 
         CharacterController _body;
-        float _timer;
+        HouseLayout _layout;
         Vector3 _last;
+        float _distance;
+        float _stoppedFor;
+        bool _hasStepped;
 
         public ulong Id
         {
@@ -39,17 +46,50 @@ namespace SeriousGameBPD.Audio
             delta.y = 0f;
             _last = now;
 
-            float speed = delta.magnitude / Mathf.Max(Time.deltaTime, 0.0001f);
-            bool moving = speed >= MinSpeed && (_body == null || _body.isGrounded);
-            if (!moving)
+            float moved = delta.magnitude;
+            if (moved > Teleport)
             {
-                _timer = StepInterval;
+                _distance = 0f;
+                _hasStepped = false;
                 return;
             }
 
-            _timer -= Time.deltaTime;
-            if (_timer > 0f) return;
-            _timer = StepInterval;
+            float speed = moved / Mathf.Max(Time.deltaTime, 0.0001f);
+            bool grounded = _body == null || _body.isGrounded;
+            bool moving = grounded && speed >= MinSpeed;
+
+            if (!moving)
+            {
+                _stoppedFor += Time.deltaTime;
+                if (_stoppedFor >= StopGrace)
+                {
+                    _distance = 0f;
+                    _hasStepped = false;
+                }
+                return;
+            }
+
+            _stoppedFor = 0f;
+            _distance += moved;
+
+            float needed = _hasStepped ? Stride : FirstStep;
+            if (_distance < needed) return;
+
+            _distance -= needed;
+            _hasStepped = true;
+            Step();
+        }
+
+        void Step()
+        {
+            if (_layout == null)
+                _layout = FindFirstObjectByType<HouseLayout>();
+
+            Vector3 local = _layout != null
+                ? _layout.transform.InverseTransformPoint(transform.position)
+                : transform.position;
+            WwiseHouse.Resolve(local, out _, out string surface);
+            WwiseAudio.SetSwitch("Surface", surface, Id);
             WwiseAudio.Post("Play_Footstep", this);
         }
     }

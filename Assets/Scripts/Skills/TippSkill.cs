@@ -11,12 +11,16 @@ namespace SeriousGameBPD.Skills
 {
     public class TippSkill : SkillBase
     {
+        public static bool UseSinkWater;
+
         public TippSkill(SkillDef def) : base(def) { }
 
         public override void Present(Transform uiParent, Action<bool> onComplete)
         {
+            bool withSink = UseSinkWater;
+            UseSinkWater = false;
             var host = uiParent.gameObject.AddComponent<TippSkillRunner>();
-            host.Run(Def, () =>
+            host.Run(Def, withSink, () =>
             {
                 ApplySuccess();
                 onComplete?.Invoke(true);
@@ -26,12 +30,12 @@ namespace SeriousGameBPD.Skills
 
     class TippSkillRunner : MonoBehaviour
     {
-        public void Run(SkillDef def, Action onDone, Action onCancel)
+        public void Run(SkillDef def, bool withSink, Action onDone, Action onCancel)
         {
-            StartCoroutine(Flow(def, onDone, onCancel));
+            StartCoroutine(Flow(def, withSink, onDone, onCancel));
         }
 
-        IEnumerator Flow(SkillDef def, Action onDone, Action onCancel)
+        IEnumerator Flow(SkillDef def, bool withSink, Action onDone, Action onCancel)
         {
             var overlay = UITheme.Panel(transform, "TippOverlay",
                 Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero,
@@ -46,8 +50,9 @@ namespace SeriousGameBPD.Skills
             UITheme.Stretch(body.rectTransform, new Vector2(0.12f, 0.68f), new Vector2(0.88f, 0.82f), Vector2.zero, Vector2.zero);
 
             var layout = FindFirstObjectByType<HouseLayout>();
-            var sink = layout != null ? layout.Sink : null;
-            SinkWater.Start(sink);
+            var sink = withSink && layout != null ? layout.Sink : null;
+            if (sink != null)
+                SinkWater.Start(sink);
 
             var step = UITheme.Text(overlay, "Step", "", 30, UITheme.AccentWarm, TextAnchor.MiddleCenter);
             UITheme.Stretch(step.rectTransform, new Vector2(0.1f, 0.40f), new Vector2(0.9f, 0.66f), Vector2.zero, Vector2.zero);
@@ -92,7 +97,8 @@ namespace SeriousGameBPD.Skills
             skip.onClick.AddListener(() => { success = false; decided = true; });
 
             while (!decided) yield return null;
-            SinkWater.Stop(sink);
+            if (sink != null)
+                SinkWater.Stop(sink);
             Destroy(overlay.gameObject);
             if (success) onDone?.Invoke();
             else onCancel?.Invoke();

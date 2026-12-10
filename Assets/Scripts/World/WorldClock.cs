@@ -13,6 +13,9 @@ namespace SeriousGameBPD.World
 
         public float Minutes { get; private set; } = StartMinutes;
         public bool Paused { get; set; }
+        public float MinutesPerRealSecond => _minutesPerRealSecond;
+        public float DayLengthSeconds => (EndMinutes - StartMinutes) / Mathf.Max(0.01f, _minutesPerRealSecond);
+        public float DayProgress => Mathf.InverseLerp(StartMinutes, EndMinutes, Minutes);
         int _publishedMinute = int.MinValue;
 
         public DayBlock Block => BlockAt(Minutes);

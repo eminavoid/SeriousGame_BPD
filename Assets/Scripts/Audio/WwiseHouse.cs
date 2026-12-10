@@ -14,6 +14,7 @@ namespace SeriousGameBPD.Audio
         HouseContext _ctx;
         HouseLayout _layout;
         WwiseFootsteps _steps;
+        float _silenceTimer;
         string _room = "";
         string _surface = "";
         DayBlock _block;
@@ -64,6 +65,7 @@ namespace SeriousGameBPD.Audio
             WwiseAudio.SetState("Precipitacion", "Seco");
             WwiseAudio.SetState("Gender", "Girls");
             WwiseAudio.SetRTPC("IntensidadViento", 15f);
+            RollSilence();
 
             var affect = GameSession.Instance != null ? GameSession.Instance.Affect : null;
             if (affect != null)
@@ -111,6 +113,17 @@ namespace SeriousGameBPD.Audio
                 WwiseAudio.SetTransform(WwiseAudio.ListenerId, eye.transform);
 
             ApplyZone(false);
+            _silenceTimer -= Time.deltaTime;
+            if (_silenceTimer <= 0f)
+                RollSilence();
+        }
+
+        void RollSilence()
+        {
+            float value = Random.Range(0f, 100f);
+            WwiseAudio.SetRTPC("silencegenerator", value);
+            float duration = Mathf.Lerp(10f, 60f, value / 100f);
+            _silenceTimer = duration;
         }
 
         void LateUpdate()

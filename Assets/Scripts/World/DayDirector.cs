@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using SeriousGameBPD.Core;
 using SeriousGameBPD.Audio;
 using SeriousGameBPD.Data;
+using SeriousGameBPD.Skills;
 using UnityEngine;
 
 namespace SeriousGameBPD.World
@@ -230,9 +231,13 @@ namespace SeriousGameBPD.World
         {
             if (interactable.AnchorId == WorldAnchorIds.Sink)
             {
+                TippSkill.UseSinkWater = true;
                 bool openedTipp = _ctx.Hud != null && _ctx.Hud.UseFreeSkill(SkillId.Tipp);
                 if (!openedTipp)
+                {
+                    TippSkill.UseSinkWater = false;
                     SinkWater.Toggle(interactable);
+                }
             }
 
             if (!string.IsNullOrEmpty(interactable.IdleThought))

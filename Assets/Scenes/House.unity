@@ -3377,6 +3377,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Apartment
       objectReference: {fileID: 0}
+    - target: {fileID: 6570067509498986425, guid: a60f8d6d0e88f4e42958e3df6354d7e2, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.144
+      objectReference: {fileID: 0}
     - target: {fileID: 6728382230632518932, guid: a60f8d6d0e88f4e42958e3df6354d7e2, type: 3}
       propertyPath: IdleThought
       value: El trabajo puede esperar un poco.
