@@ -62,7 +62,7 @@ namespace SeriousGameBPD.Audio
             }
 
             WwiseAudio.SetState("Precipitacion", "Seco");
-            WwiseAudio.SetState("Gender", "Boy");
+            WwiseAudio.SetState("Gender", "Girls");
             WwiseAudio.SetRTPC("IntensidadViento", 15f);
 
             var affect = GameSession.Instance != null ? GameSession.Instance.Affect : null;
@@ -88,10 +88,11 @@ namespace SeriousGameBPD.Audio
             WwiseAudio.Post("Play_Amb_RoomTone", WwiseAudio.ListenerId);
 
             if (_layout == null) return;
+            Component door = _ctx != null && _ctx.Door != null ? _ctx.Door : _layout.Door;
+            WwiseAudio.Post("Play_Amb_Vecino", door);
             WwiseAudio.Post("Play_Amb_Exterior", _layout.Window);
             WwiseAudio.Post("Play_Amb_Window", _layout.Window);
             WwiseAudio.Post("Play_Amb_Fridge", _layout.Fridge);
-            WwiseAudio.Post("Play_Amb_Pipe", _layout.Sink);
         }
 
         static void AddEmitter(Component host)
@@ -132,10 +133,11 @@ namespace SeriousGameBPD.Audio
                 WwiseAudio.Post("Stop_Amb_RoomTone", WwiseAudio.ListenerId);
                 if (_layout != null)
                 {
+                    Component door = _ctx != null && _ctx.Door != null ? _ctx.Door : _layout.Door;
+                    WwiseAudio.Post("Stop_Amb_Vecino", door);
                     WwiseAudio.Post("Stop_Amb_Exterior", _layout.Window);
                     WwiseAudio.Post("Stop_Amb_Window", _layout.Window);
                     WwiseAudio.Post("Stop_Amb_Fridge", _layout.Fridge);
-                    WwiseAudio.Post("Stop_Amb_Pipe", _layout.Sink);
                 }
                 WwiseAudio.Post("Stop_Body_Heartbeat", WwiseAudio.ListenerId);
                 WwiseAudio.Shutdown();
@@ -205,6 +207,34 @@ namespace SeriousGameBPD.Audio
             if (carpet) surface = "FS_Carpet";
             else if (kitchen) surface = "FS_Kitchen";
             else surface = "FS_Madera";
+        }
+    }
+
+    /// <summary>
+    /// Un solo chorro. La canilla y TIPP comparten el play y el stop.
+    /// </summary>
+    public static class SinkWater
+    {
+        static bool _running;
+
+        public static void Start(Component sink)
+        {
+            if (_running || sink == null) return;
+            _running = true;
+            WwiseAudio.Post("Play_Sink_Water", sink);
+        }
+
+        public static void Stop(Component sink)
+        {
+            if (!_running) return;
+            _running = false;
+            WwiseAudio.Post("Stop_Sink_Water", sink);
+        }
+
+        public static void Toggle(Component sink)
+        {
+            if (_running) Stop(sink);
+            else Start(sink);
         }
     }
 }

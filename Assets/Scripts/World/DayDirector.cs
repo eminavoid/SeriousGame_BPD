@@ -228,6 +228,13 @@ namespace SeriousGameBPD.World
 
         void PlayAmbient(Interactable interactable)
         {
+            if (interactable.AnchorId == WorldAnchorIds.Sink)
+            {
+                bool openedTipp = _ctx.Hud != null && _ctx.Hud.UseFreeSkill(SkillId.Tipp);
+                if (!openedTipp)
+                    SinkWater.Toggle(interactable);
+            }
+
             if (!string.IsNullOrEmpty(interactable.IdleThought))
             {
                 _ctx.Thoughts?.Show(interactable.IdleThought);
@@ -236,10 +243,6 @@ namespace SeriousGameBPD.World
 
             switch (interactable.AnchorId)
             {
-                case WorldAnchorIds.Sink:
-                    _ctx.Thoughts?.Show("Agua fría. TIPP vive acá — si querés, usá la herramienta 2.");
-                    _ctx.Hud?.UseFreeSkill(SkillId.Tipp);
-                    break;
                 case WorldAnchorIds.Phone:
                     _ctx.Thoughts?.Show("La pantalla está quieta. Por ahora.");
                     break;

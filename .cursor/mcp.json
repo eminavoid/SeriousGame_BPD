@@ -1,9 +1,5 @@
 {
   "mcpServers": {
-    "unityMCP": {
-      "command": "C:\\Users\\emili\\.local\\bin\\uvx.exe",
-      "args": ["--from", "mcpforunityserver", "mcp-for-unity", "--transport", "stdio", "--default-instance", "SeriousGame_BPD"]
-    },
     "wwise": {
       "command": "C:\\Users\\emili\\.cursor\\mcp-servers\\mcp_wwise\\wwise-mcp\\.venv\\Scripts\\python.exe",
       "args": ["server.py"],

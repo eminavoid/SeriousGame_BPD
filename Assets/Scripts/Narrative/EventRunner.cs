@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using SeriousGameBPD.Audio;
 using SeriousGameBPD.Core;
 using SeriousGameBPD.Data;
+using SeriousGameBPD.World;
 using SeriousGameBPD.Skills;
 using SeriousGameBPD.Presentation;
 using UnityEngine;
@@ -15,6 +17,8 @@ namespace SeriousGameBPD.Narrative
         Transform _root;
         SkillController _skills;
         Action _onFinishedEvent;
+        DayEvent _current;
+        bool _closeDoorOnFinish;
 
         Text _blockLabel;
         Text _title;
@@ -79,6 +83,8 @@ namespace SeriousGameBPD.Narrative
                 Hide();
                 onFinished?.Invoke();
             };
+            _current = evt;
+            _closeDoorOnFinish = false;
             ClearOptions();
             HideOutcome();
 
@@ -170,6 +176,12 @@ namespace SeriousGameBPD.Narrative
 
         void Resolve(EventOption opt, bool usedSkill)
         {
+            if (opt.optionId == "open" && _current != null && _current.worldAnchorId == WorldAnchorIds.Door)
+            {
+                _closeDoorOnFinish = true;
+                WwiseAudio.Post("Play_open_door_evento", HouseContext.Instance != null ? HouseContext.Instance.Door : null);
+            }
+
             GameSession.Instance.Affect.Apply(opt.delta);
             if (usedSkill)
                 GameSession.Instance.Affect.Apply(opt.skillBonusDelta);
@@ -203,6 +215,12 @@ namespace SeriousGameBPD.Narrative
 
         void Finish()
         {
+            if (_closeDoorOnFinish)
+            {
+                _closeDoorOnFinish = false;
+                WwiseAudio.Post("Play_close_door_evento", HouseContext.Instance != null ? HouseContext.Instance.Door : null);
+            }
+
             var done = _onFinishedEvent;
             _onFinishedEvent = null;
             Hide();

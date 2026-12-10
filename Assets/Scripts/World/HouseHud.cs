@@ -136,10 +136,10 @@ namespace SeriousGameBPD.World
                 UseFreeSkill(id);
         }
 
-        public void UseFreeSkill(SkillId id)
+        public bool UseFreeSkill(SkillId id)
         {
-            if (_skills == null || !_skills.TryGet(id, out var skill)) return;
-            if (PlayerLock.IsLocked || OverlayOpen || _skillCooldown > 0f) return;
+            if (_skills == null || !_skills.TryGet(id, out var skill)) return false;
+            if (PlayerLock.IsLocked || OverlayOpen || _skillCooldown > 0f) return false;
 
             PlayerLock.Push();
             skill.Present(_root, _ =>
@@ -147,6 +147,7 @@ namespace SeriousGameBPD.World
                 _skillCooldown = SkillCooldownSeconds;
                 PlayerLock.Pop();
             });
+            return true;
         }
     }
 }

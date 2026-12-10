@@ -47,7 +47,7 @@ namespace SeriousGameBPD.Skills
 
             var layout = FindFirstObjectByType<HouseLayout>();
             var sink = layout != null ? layout.Sink : null;
-            WwiseAudio.Post("Play_Sink_Water", sink);
+            SinkWater.Start(sink);
 
             var step = UITheme.Text(overlay, "Step", "", 30, UITheme.AccentWarm, TextAnchor.MiddleCenter);
             UITheme.Stretch(step.rectTransform, new Vector2(0.1f, 0.40f), new Vector2(0.9f, 0.66f), Vector2.zero, Vector2.zero);
@@ -92,7 +92,7 @@ namespace SeriousGameBPD.Skills
             skip.onClick.AddListener(() => { success = false; decided = true; });
 
             while (!decided) yield return null;
-            WwiseAudio.Post("Stop_Sink_Water", sink);
+            SinkWater.Stop(sink);
             Destroy(overlay.gameObject);
             if (success) onDone?.Invoke();
             else onCancel?.Invoke();
