@@ -122,6 +122,37 @@ extern "C"
 		return (int)AK::SoundEngine::SetPosition(id, transform);
 	}
 
+	__declspec(dllexport) int Wwise_SetTwoOpenings(
+		unsigned long long id,
+		double ax, double ay, double az,
+		double bx, double by, double bz)
+	{
+		if (!g_ready)
+			return (int)AK_Fail;
+		AkSoundPosition openings[2];
+		openings[0].Set(ax, ay, az, 0.f, 0.f, 1.f, 0.f, 1.f, 0.f);
+		openings[1].Set(bx, by, bz, 0.f, 0.f, 1.f, 0.f, 1.f, 0.f);
+		return (int)AK::SoundEngine::SetMultiplePositions(
+			id,
+			openings,
+			2,
+			AK::SoundEngine::MultiPositionType_MultiDirections);
+	}
+
+	__declspec(dllexport) int Wwise_Suspend()
+	{
+		if (!g_ready)
+			return (int)AK_Fail;
+		return (int)AK::SoundEngine::Suspend(false, true);
+	}
+
+	__declspec(dllexport) int Wwise_Wake()
+	{
+		if (!g_ready)
+			return (int)AK_Fail;
+		return (int)AK::SoundEngine::WakeupFromSuspend(0);
+	}
+
 	__declspec(dllexport) int Wwise_PostEvent(const char* name, unsigned long long id)
 	{
 		if (!g_ready || name == nullptr)

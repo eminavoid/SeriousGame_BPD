@@ -79,8 +79,19 @@ namespace SeriousGameBPD.Audio
             }
 
             ApplyZone(true);
-            WwiseAudio.Post("Play_Amb_Departamento", WwiseAudio.ListenerId);
+            StartPlacedAmbience();
             WwiseAudio.Post("Play_Body_Heartbeat", WwiseAudio.ListenerId);
+        }
+
+        void StartPlacedAmbience()
+        {
+            WwiseAudio.Post("Play_Amb_RoomTone", WwiseAudio.ListenerId);
+
+            if (_layout == null) return;
+            WwiseAudio.Post("Play_Amb_Exterior", _layout.Window);
+            WwiseAudio.Post("Play_Amb_Window", _layout.Window);
+            WwiseAudio.Post("Play_Amb_Fridge", _layout.Fridge);
+            WwiseAudio.Post("Play_Amb_Pipe", _layout.Sink);
         }
 
         static void AddEmitter(Component host)
@@ -117,7 +128,15 @@ namespace SeriousGameBPD.Audio
 
             if (WwiseAudio.Ready)
             {
-                WwiseAudio.Post("Stop_Amb_Departamento", WwiseAudio.ListenerId);
+                WwiseAudio.ResumeAll();
+                WwiseAudio.Post("Stop_Amb_RoomTone", WwiseAudio.ListenerId);
+                if (_layout != null)
+                {
+                    WwiseAudio.Post("Stop_Amb_Exterior", _layout.Window);
+                    WwiseAudio.Post("Stop_Amb_Window", _layout.Window);
+                    WwiseAudio.Post("Stop_Amb_Fridge", _layout.Fridge);
+                    WwiseAudio.Post("Stop_Amb_Pipe", _layout.Sink);
+                }
                 WwiseAudio.Post("Stop_Body_Heartbeat", WwiseAudio.ListenerId);
                 WwiseAudio.Shutdown();
             }

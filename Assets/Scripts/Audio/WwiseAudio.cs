@@ -15,6 +15,7 @@ namespace SeriousGameBPD.Audio
 
         static bool _ready;
         static bool _reportedFailure;
+        static bool _suspended;
         static ulong _nextId = 100;
 
         public static bool Ready => _ready;
@@ -59,7 +60,7 @@ namespace SeriousGameBPD.Audio
 
         public static void Tick()
         {
-            if (_ready)
+            if (_ready && !_suspended)
                 Wwise_Tick();
         }
 
@@ -75,6 +76,48 @@ namespace SeriousGameBPD.Audio
         {
             if (!_ready || id == 0 || id == ListenerId) return;
             Wwise_Unregister(id);
+        }
+
+        public static void SetTwoOpenings(ulong id, Vector3 a, Vector3 b)
+        {
+            if (!_ready || id == 0) return;
+            try
+            {
+                Wwise_SetTwoOpenings(id, a.x, a.y, a.z, b.x, b.y, b.z);
+            }
+            catch (EntryPointNotFoundException)
+            {
+                Report("El plugin de audio es viejo. Cerrá Unity y volvé a abrirlo para oír la calle por la ventana y la puerta.");
+                Wwise_SetPosition(id, a.x, a.y, a.z, 0f, 0f, 1f, 0f, 1f, 0f);
+            }
+        }
+
+        public static void PauseAll()
+        {
+            if (!_ready || _suspended) return;
+            try
+            {
+                Wwise_Suspend();
+                _suspended = true;
+            }
+            catch (EntryPointNotFoundException)
+            {
+                Report("El plugin de audio es viejo. Cerrá Unity y volvé a abrirlo para que la pausa corte el sonido.");
+            }
+        }
+
+        public static void ResumeAll()
+        {
+            if (!_ready || !_suspended) return;
+            try
+            {
+                Wwise_Wake();
+            }
+            catch (EntryPointNotFoundException)
+            {
+                Report("El plugin de audio es viejo. Cerrá Unity y volvé a abrirlo para que la pausa corte el sonido.");
+            }
+            _suspended = false;
         }
 
         public static void SetTransform(ulong id, Transform transform)
@@ -152,6 +195,18 @@ namespace SeriousGameBPD.Audio
 
         [DllImport("WwiseGame")]
         static extern int Wwise_Unregister(ulong id);
+
+        [DllImport("WwiseGame")]
+        static extern int Wwise_SetTwoOpenings(
+            ulong id,
+            double ax, double ay, double az,
+            double bx, double by, double bz);
+
+        [DllImport("WwiseGame")]
+        static extern int Wwise_Suspend();
+
+        [DllImport("WwiseGame")]
+        static extern int Wwise_Wake();
 
         [DllImport("WwiseGame")]
         static extern int Wwise_SetPosition(

@@ -1,3 +1,4 @@
+using SeriousGameBPD.Audio;
 using SeriousGameBPD.Core;
 using SeriousGameBPD.Presentation;
 using UnityEngine;
@@ -86,6 +87,8 @@ namespace SeriousGameBPD.World
                 _clockWasPaused = _clock.Paused;
                 _clock.Paused = true;
             }
+
+            WwiseAudio.PauseAll();
         }
 
         public void Close()
@@ -132,6 +135,8 @@ namespace SeriousGameBPD.World
                 _clock.Paused = _clockWasPaused;
                 _clock = null;
             }
+
+            WwiseAudio.ResumeAll();
 
             if (!_holdingLock)
                 return;

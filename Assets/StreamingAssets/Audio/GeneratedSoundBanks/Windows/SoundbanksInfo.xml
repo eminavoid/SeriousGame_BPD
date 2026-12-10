@@ -250,7 +250,7 @@
 				</AcousticTexture>
 			</AcousticTextures>
 		</SoundBank>
-		<SoundBank Id="2056378051" Type="User" Language="SFX" Hash="{06DD778F-F0B9-A645-888E-D771DECB6F52}">
+		<SoundBank Id="2056378051" Type="User" Language="SFX" Hash="{B6416A7E-655F-F6BD-04CC-1D33926D5273}">
 			<ShortName>Departamento</ShortName>
 			<Path>Departamento.bnk</Path>
 			<Media>
@@ -616,6 +616,62 @@
 						</Custom>
 					</PluginRefs>
 				</Event>
+				<Event Id="540337791" Name="Play_Amb_Exterior">
+					<MediaRefs>
+						<MediaRef Id="21439435"/>
+						<MediaRef Id="25985596"/>
+						<MediaRef Id="128933623"/>
+						<MediaRef Id="205126508"/>
+						<MediaRef Id="229534290"/>
+						<MediaRef Id="461092307"/>
+						<MediaRef Id="570082536"/>
+						<MediaRef Id="600869474"/>
+						<MediaRef Id="621769515"/>
+						<MediaRef Id="658313018"/>
+						<MediaRef Id="677309243"/>
+						<MediaRef Id="696984637"/>
+						<MediaRef Id="714336991"/>
+						<MediaRef Id="736717968"/>
+						<MediaRef Id="744892199"/>
+						<MediaRef Id="822339559"/>
+						<MediaRef Id="848075312"/>
+						<MediaRef Id="891806187"/>
+						<MediaRef Id="920365933"/>
+						<MediaRef Id="936530014"/>
+						<MediaRef Id="1013148861"/>
+					</MediaRefs>
+					<PluginRefs>
+						<Custom>
+							<PluginRef Id="947561505"/>
+						</Custom>
+					</PluginRefs>
+				</Event>
+				<Event Id="1599993042" Name="Play_Amb_Fridge">
+					<MediaRefs>
+						<MediaRef Id="424878250"/>
+					</MediaRefs>
+				</Event>
+				<Event Id="4196615621" Name="Play_Amb_Pipe">
+					<MediaRefs>
+						<MediaRef Id="190476444"/>
+						<MediaRef Id="435832146"/>
+						<MediaRef Id="493939856"/>
+						<MediaRef Id="886051520"/>
+					</MediaRefs>
+				</Event>
+				<Event Id="3226304444" Name="Play_Amb_RoomTone">
+					<MediaRefs>
+						<MediaRef Id="110935482"/>
+					</MediaRefs>
+				</Event>
+				<Event Id="3600981481" Name="Play_Amb_Window">
+					<MediaRefs>
+						<MediaRef Id="182280207"/>
+						<MediaRef Id="463230355"/>
+						<MediaRef Id="506702057"/>
+						<MediaRef Id="716756076"/>
+					</MediaRefs>
+				</Event>
 				<Event Id="3291239666" Name="Play_Bed_Sheets">
 					<MediaRefs>
 						<MediaRef Id="624641796"/>
@@ -768,6 +824,11 @@
 				</Event>
 				<Event Id="2507273887" Name="Play_Test_Clap"/>
 				<Event Id="3019483233" Name="Stop_Amb_Departamento"/>
+				<Event Id="1206997353" Name="Stop_Amb_Exterior"/>
+				<Event Id="3698312916" Name="Stop_Amb_Fridge"/>
+				<Event Id="778994523" Name="Stop_Amb_Pipe"/>
+				<Event Id="795754910" Name="Stop_Amb_RoomTone"/>
+				<Event Id="1740788359" Name="Stop_Amb_Window"/>
 				<Event Id="1499852393" Name="Stop_Body_Heartbeat"/>
 				<Event Id="1164288069" Name="Stop_Door_Knock"/>
 				<Event Id="1697452640" Name="Stop_Phone_Buzz"/>
@@ -824,5 +885,5 @@
 			</SwitchGroups>
 		</SoundBank>
 	</SoundBanks>
-	<FileHash>{B4C2869E-04B7-E6B6-D5C1-0C0A7C0357A4}</FileHash>
+	<FileHash>{DD5E2048-DD8F-0E6E-53E1-1B4B15AD1A23}</FileHash>
 </SoundBanksInfo>

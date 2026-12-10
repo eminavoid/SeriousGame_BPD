@@ -1,22 +1,32 @@
 Event	ID	Name			Wwise Object Path	Notes
 	229106035	Play_Door_Knock			\Default Work Unit\Play_Door_Knock	
+	540337791	Play_Amb_Exterior			\Default Work Unit\Play_Amb_Exterior	
 	663332601	Stop_Sink_Water			\Default Work Unit\Stop_Sink_Water	
 	672648891	Play_Sink_Water			\Default Work Unit\Play_Sink_Water	
+	778994523	Stop_Amb_Pipe			\Default Work Unit\Stop_Amb_Pipe	
+	795754910	Stop_Amb_RoomTone			\Default Work Unit\Stop_Amb_RoomTone	
 	851797159	Play_Body_Heartbeat			\Default Work Unit\Play_Body_Heartbeat	
 	1164288069	Stop_Door_Knock			\Default Work Unit\Stop_Door_Knock	
+	1206997353	Stop_Amb_Exterior			\Default Work Unit\Stop_Amb_Exterior	
 	1277602175	Play_Amb_Departamento			\Default Work Unit\Play_Amb_Departamento	
 	1422279506	Play_Phone_Notify			\Default Work Unit\Play_Phone_Notify	
 	1499852393	Stop_Body_Heartbeat			\Default Work Unit\Stop_Body_Heartbeat	
+	1599993042	Play_Amb_Fridge			\Default Work Unit\Play_Amb_Fridge	
 	1602358412	Play_Footstep			\Default Work Unit\Play_Footstep	
 	1697452640	Stop_Phone_Buzz			\Default Work Unit\Stop_Phone_Buzz	
+	1740788359	Stop_Amb_Window			\Default Work Unit\Stop_Amb_Window	
 	2507273887	Play_Test_Clap			\Default Work Unit\Play_Test_Clap	
 	2812341546	Play_Phone_Buzz			\Default Work Unit\Play_Phone_Buzz	
 	3019483233	Stop_Amb_Departamento			\Default Work Unit\Stop_Amb_Departamento	
 	3182419230	Stop_Phone_Typing			\Default Work Unit\Stop_Phone_Typing	
+	3226304444	Play_Amb_RoomTone			\Default Work Unit\Play_Amb_RoomTone	
 	3291239666	Play_Bed_Sheets			\Default Work Unit\Play_Bed_Sheets	
+	3600981481	Play_Amb_Window			\Default Work Unit\Play_Amb_Window	
+	3698312916	Stop_Amb_Fridge			\Default Work Unit\Stop_Amb_Fridge	
 	3744597475	Play_Body_Breath			\Default Work Unit\Play_Body_Breath	
 	3953476556	Play_Phone_Typing			\Default Work Unit\Play_Phone_Typing	
 	4074999714	Play_Laptop_Notify			\Default Work Unit\Play_Laptop_Notify	
+	4196615621	Play_Amb_Pipe			\Default Work Unit\Play_Amb_Pipe	
 
 Switch Group	ID	Name			Wwise Object Path	Notes
 	845985344	Tap			\Default Work Unit\Tap	
