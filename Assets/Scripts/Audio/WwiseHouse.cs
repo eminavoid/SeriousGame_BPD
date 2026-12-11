@@ -14,7 +14,14 @@ namespace SeriousGameBPD.Audio
         HouseContext _ctx;
         HouseLayout _layout;
         WwiseFootsteps _steps;
+        const float WindPeriod = 140f;
+        const float RainPeriod = 220f;
+
+        bool _placed;
         float _silenceTimer;
+        float _windPhase;
+        float _rainPhase;
+        string _precip = "";
         string _room = "";
         string _surface = "";
         DayBlock _block;
@@ -33,13 +40,11 @@ namespace SeriousGameBPD.Audio
             _ctx = ctx;
             _layout = FindFirstObjectByType<HouseLayout>();
 
-            string banks = Application.streamingAssetsPath + "/Audio/GeneratedSoundBanks/Windows";
-            if (!WwiseAudio.TryStart(banks))
-                return;
+            WwiseAudio.TryStart(Application.streamingAssetsPath + "/Audio/GeneratedSoundBanks/Windows");
 
             var eye = ctx.Player != null ? ctx.Player.Eye : null;
             if (eye != null)
-                WwiseAudio.SetTransform(WwiseAudio.ListenerId, eye.transform);
+                WwiseAudio.AttachEar(eye.gameObject);
 
             AddEmitter(ctx.Phone);
             AddEmitter(ctx.Door);
@@ -62,11 +67,14 @@ namespace SeriousGameBPD.Audio
                     _steps = ctx.Player.gameObject.AddComponent<WwiseFootsteps>();
             }
 
-            WwiseAudio.SetState("Precipitacion", "Seco");
             WwiseAudio.SetState("Gender", "Girls");
-            WwiseAudio.SetRTPC("IntensidadViento", 15f);
+            WwiseAudio.SetRTPC("Menu", 0f);
+            _windPhase = Random.Range(0f, Mathf.PI * 2f);
+            _rainPhase = Random.Range(0f, Mathf.PI * 2f);
+            ApplyWeather();
             RollSilence();
 
+            WwiseAudio.ReleaseBloque();
             var affect = GameSession.Instance != null ? GameSession.Instance.Affect : null;
             if (affect != null)
             {
@@ -81,41 +89,66 @@ namespace SeriousGameBPD.Audio
             }
 
             ApplyZone(true);
-            StartPlacedAmbience();
-            WwiseAudio.Post("Play_Body_Heartbeat", WwiseAudio.ListenerId);
+            TryPlaceAmbience();
         }
 
-        void StartPlacedAmbience()
+        void TryPlaceAmbience()
         {
-            WwiseAudio.Post("Play_Amb_RoomTone", WwiseAudio.ListenerId);
+            if (_placed || !WwiseAudio.EnsureStarted()) return;
 
-            if (_layout == null) return;
-            Component door = _ctx != null && _ctx.Door != null ? _ctx.Door : _layout.Door;
-            WwiseAudio.Post("Play_Amb_Vecino", door);
-            WwiseAudio.Post("Play_Amb_Exterior", _layout.Window);
-            WwiseAudio.Post("Play_Amb_Window", _layout.Window);
-            WwiseAudio.Post("Play_Amb_Fridge", _layout.Fridge);
+            var eye = _ctx.Player != null ? _ctx.Player.Eye : null;
+            if (eye != null)
+                WwiseAudio.AttachEar(eye.gameObject);
+
+            Component door = _ctx != null && _ctx.Door != null ? _ctx.Door : _layout != null ? _layout.Door : null;
+            if (!WwiseAudio.Post("Play_Amb_Vecino", door))
+                return;
+
+            WwiseAudio.Post("Play_Amb_RoomTone");
+            if (_layout != null)
+            {
+                WwiseAudio.Post("Play_Amb_Exterior", _layout.Window);
+                WwiseAudio.Post("Play_Amb_Window", _layout.Window);
+                WwiseAudio.Post("Play_Amb_Fridge", _layout.Fridge);
+            }
+            WwiseAudio.EnsureScore();
+            WwiseAudio.Post("Play_Body_Heartbeat");
+            _placed = true;
         }
 
         static void AddEmitter(Component host)
         {
             if (host == null) return;
-            if (host.GetComponent<WwiseEmitter>() == null)
-                host.gameObject.AddComponent<WwiseEmitter>();
+            var emitter = host.GetComponent<AkGameObj>();
+            if (emitter == null)
+                emitter = host.gameObject.AddComponent<AkGameObj>();
+            emitter.isEnvironmentAware = false;
         }
 
         void Update()
         {
-            if (!WwiseAudio.Ready || _ctx == null) return;
-
-            var eye = _ctx.Player != null ? _ctx.Player.Eye : null;
-            if (eye != null)
-                WwiseAudio.SetTransform(WwiseAudio.ListenerId, eye.transform);
+            if (_ctx == null) return;
+            if (!_placed)
+                TryPlaceAmbience();
+            if (!WwiseAudio.Ready) return;
 
             ApplyZone(false);
+            ApplyWeather();
             _silenceTimer -= Time.deltaTime;
             if (_silenceTimer <= 0f)
                 RollSilence();
+        }
+
+        void ApplyWeather()
+        {
+            float wind = Mathf.Sin(Time.time * (Mathf.PI * 2f / WindPeriod) + _windPhase);
+            WwiseAudio.SetRTPC("IntensidadViento", Mathf.Lerp(8f, 36f, wind * 0.5f + 0.5f));
+
+            float rain = Mathf.Sin(Time.time * (Mathf.PI * 2f / RainPeriod) + _rainPhase);
+            string next = rain > 0.72f ? "Lluvia" : "Seco";
+            if (next == _precip) return;
+            _precip = next;
+            WwiseAudio.SetState("Precipitacion", next);
         }
 
         void RollSilence()
@@ -126,12 +159,6 @@ namespace SeriousGameBPD.Audio
             _silenceTimer = duration;
         }
 
-        void LateUpdate()
-        {
-            if (WwiseAudio.Ready)
-                WwiseAudio.Tick();
-        }
-
         void OnDestroy()
         {
             if (_ctx != null && _ctx.Clock != null)
@@ -140,27 +167,26 @@ namespace SeriousGameBPD.Audio
             if (affect != null)
                 affect.Changed -= OnAffect;
 
-            if (WwiseAudio.Ready)
+            if (!WwiseAudio.Ready) return;
+
+            WwiseAudio.DetachEar();
+            WwiseAudio.Post("Stop_Amb_RoomTone");
+            if (_layout != null)
             {
-                WwiseAudio.ResumeAll();
-                WwiseAudio.Post("Stop_Amb_RoomTone", WwiseAudio.ListenerId);
-                if (_layout != null)
-                {
-                    Component door = _ctx != null && _ctx.Door != null ? _ctx.Door : _layout.Door;
-                    WwiseAudio.Post("Stop_Amb_Vecino", door);
-                    WwiseAudio.Post("Stop_Amb_Exterior", _layout.Window);
-                    WwiseAudio.Post("Stop_Amb_Window", _layout.Window);
-                    WwiseAudio.Post("Stop_Amb_Fridge", _layout.Fridge);
-                }
-                WwiseAudio.Post("Stop_Body_Heartbeat", WwiseAudio.ListenerId);
-                WwiseAudio.Shutdown();
+                Component door = _ctx != null && _ctx.Door != null ? _ctx.Door : _layout.Door;
+                WwiseAudio.Post("Stop_Amb_Vecino", door);
+                WwiseAudio.Post("Stop_Amb_Exterior", _layout.Window);
+                WwiseAudio.Post("Stop_Amb_Window", _layout.Window);
+                WwiseAudio.Post("Stop_Amb_Fridge", _layout.Fridge);
             }
+            WwiseAudio.Post("Stop_Body_Heartbeat");
+            SinkWater.Reset();
         }
 
         void OnAffect()
         {
             var affect = GameSession.Instance != null ? GameSession.Instance.Affect : null;
-            if (affect == null) return;
+            if (affect == null || WwiseAudio.BloqueHeld) return;
             WwiseAudio.SetRTPC("Impulsividad", affect.Impulsivity);
         }
 
@@ -172,6 +198,7 @@ namespace SeriousGameBPD.Audio
 
         void ApplyBlock(DayBlock block)
         {
+            if (WwiseAudio.BloqueHeld) return;
             if (block == _block && _room != "") return;
             _block = block;
             WwiseAudio.SetState("Bloque", block.ToString());
@@ -192,7 +219,7 @@ namespace SeriousGameBPD.Audio
             _surface = surface;
             WwiseAudio.SetState("Recinto", room);
             if (_steps != null)
-                WwiseAudio.SetSwitch("Surface", surface, _steps.Id);
+                WwiseAudio.SetSwitch("Surface", surface, _steps);
         }
 
         public static void Resolve(Vector3 local, out string room, out string surface)
@@ -229,6 +256,11 @@ namespace SeriousGameBPD.Audio
     public static class SinkWater
     {
         static bool _running;
+
+        public static void Reset()
+        {
+            _running = false;
+        }
 
         public static void Start(Component sink)
         {

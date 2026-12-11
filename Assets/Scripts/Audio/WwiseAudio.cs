@@ -1,174 +1,149 @@
-using System;
-using System.Runtime.InteropServices;
 using UnityEngine;
 
 namespace SeriousGameBPD.Audio
 {
     /// <summary>
-    /// Runtime bridge to the Wwise 2023.1.19 sound engine (WwiseGame.dll).
+    /// Puente del juego hacia la integración oficial de Wwise.
+    /// El motor lo mantiene AkInitializer. Acá se carga el banco del departamento,
+    /// se elige el listener y se postean eventos, states y RTPC.
     /// </summary>
     public static class WwiseAudio
     {
-        public const ulong ListenerId = 1;
-        const int AkSuccess = 1;
-        const int AkBankAlreadyLoaded = 69;
-
-        static bool _ready;
+        static bool _bankLoaded;
+        static bool _score;
+        static bool _bloqueHeld;
         static bool _reportedFailure;
-        static bool _suspended;
-        static ulong _nextId = 100;
+        static AkAudioListener _menuListener;
 
-        public static bool Ready => _ready;
+        public static bool Ready => AkSoundEngine.IsInitialized();
+        public static bool BloqueHeld => _bloqueHeld;
+
+        public static bool EnsureStarted()
+        {
+            if (!AkSoundEngine.IsInitialized())
+            {
+                if (Object.FindFirstObjectByType<AkInitializer>() == null)
+                {
+                    var root = new GameObject("WwiseGlobal");
+                    root.AddComponent<AkInitializer>();
+                }
+            }
+
+            if (!AkSoundEngine.IsInitialized())
+            {
+                Report("Wwise no arrancó. Revisá que AkInitializer esté en la primera escena.");
+                return false;
+            }
+
+            if (!_bankLoaded)
+            {
+                var folder = System.IO.Path.Combine(
+                    Application.streamingAssetsPath, "Audio", "GeneratedSoundBanks", "Windows");
+                AkSoundEngine.AddBasePath(folder);
+                var result = AkSoundEngine.LoadBank("Departamento", out uint _);
+                if (result != AKRESULT.AK_Success && result != AKRESULT.AK_BankAlreadyLoaded)
+                    return false;
+                _bankLoaded = true;
+            }
+
+            EnsureMenuListener();
+            return true;
+        }
 
         public static bool TryStart(string bankDirectory)
         {
-            if (_ready) return true;
-            try
-            {
-                int init = Wwise_Init(bankDirectory);
-                if (init != 0)
-                {
-                    Report("Wwise no arrancó. Código " + init);
-                    return false;
-                }
-
-                int initBank = Wwise_LoadBank("Init");
-                int bank = Wwise_LoadBank("Departamento");
-                if (!BankLoaded(initBank) || !BankLoaded(bank))
-                {
-                    Report("No se cargaron los bancos. Init=" + initBank + " Departamento=" + bank);
-                    Wwise_Term();
-                    return false;
-                }
-
-                _ready = true;
-                return true;
-            }
-            catch (DllNotFoundException)
-            {
-                Report("Falta Assets/Plugins/x86_64/WwiseGame.dll.");
-                return false;
-            }
+            return EnsureStarted();
         }
 
-        public static void Shutdown()
+        /// <summary>
+        /// Cambia el state Bloque y, si todavía no suena, arranca la música.
+        /// El switch de Wwise hace la transición. No se vuelve a postear el play.
+        /// </summary>
+        public static void PlayInBloque(string state)
         {
-            if (!_ready) return;
-            Wwise_Term();
-            _ready = false;
+            if (!EnsureStarted() || string.IsNullOrEmpty(state)) return;
+            _bloqueHeld = state == "StartMenu" || state == "Briefing";
+            AkSoundEngine.SetState("Bloque", state);
+            EnsureScore();
         }
 
-        public static void Tick()
+        public static void ReleaseBloque()
         {
-            if (_ready && !_suspended)
-                Wwise_Tick();
+            _bloqueHeld = false;
         }
 
-        public static ulong Register(string name)
+        public static void EnsureScore()
         {
-            if (!_ready) return 0;
-            ulong id = _nextId++;
-            Wwise_Register(id, name ?? "Emitter");
-            return id;
+            if (!Ready || _score) return;
+            if (Post("Play_SWITCH_MUSIC_interactive"))
+                _score = true;
         }
 
-        public static void Unregister(ulong id)
+        public static void AttachEar(GameObject ear)
         {
-            if (!_ready || id == 0 || id == ListenerId) return;
-            Wwise_Unregister(id);
+            if (!EnsureStarted() || ear == null) return;
+            var listener = ear.GetComponent<AkAudioListener>();
+            if (listener == null)
+                listener = ear.AddComponent<AkAudioListener>();
+            listener.SetIsDefaultListener(true);
+            if (_menuListener != null && _menuListener.gameObject != ear)
+                _menuListener.SetIsDefaultListener(false);
         }
 
-        public static void SetTwoOpenings(ulong id, Vector3 a, Vector3 b)
+        public static void DetachEar()
         {
-            if (!_ready || id == 0) return;
-            try
-            {
-                Wwise_SetTwoOpenings(id, a.x, a.y, a.z, b.x, b.y, b.z);
-            }
-            catch (EntryPointNotFoundException)
-            {
-                Report("El plugin de audio es viejo. Cerrá Unity y volvé a abrirlo para oír la calle por la ventana y la puerta.");
-                Wwise_SetPosition(id, a.x, a.y, a.z, 0f, 0f, 1f, 0f, 1f, 0f);
-            }
+            if (_menuListener != null)
+                _menuListener.SetIsDefaultListener(true);
         }
 
-        public static void PauseAll()
+        public static bool Post(string eventName)
         {
-            if (!_ready || _suspended) return;
-            try
-            {
-                Wwise_Suspend();
-                _suspended = true;
-            }
-            catch (EntryPointNotFoundException)
-            {
-                Report("El plugin de audio es viejo. Cerrá Unity y volvé a abrirlo para que la pausa corte el sonido.");
-            }
+            if (!EnsureStarted() || string.IsNullOrEmpty(eventName)) return false;
+            var host = AkInitializer.GetAkInitializerGameObject();
+            if (host == null) return false;
+            return AkSoundEngine.PostEvent(eventName, host) != AkSoundEngine.AK_INVALID_PLAYING_ID;
         }
 
-        public static void ResumeAll()
+        public static bool Post(string eventName, Component host)
         {
-            if (!_ready || !_suspended) return;
-            try
-            {
-                Wwise_Wake();
-            }
-            catch (EntryPointNotFoundException)
-            {
-                Report("El plugin de audio es viejo. Cerrá Unity y volvé a abrirlo para que la pausa corte el sonido.");
-            }
-            _suspended = false;
-        }
+            if (host == null)
+                return Post(eventName);
 
-        public static void SetTransform(ulong id, Transform transform)
-        {
-            if (!_ready || id == 0 || transform == null) return;
-            Vector3 p = transform.position;
-            Vector3 f = transform.forward;
-            Vector3 u = transform.up;
-            Wwise_SetPosition(id, p.x, p.y, p.z, f.x, f.y, f.z, u.x, u.y, u.z);
-        }
-
-        public static void Post(string eventName, ulong gameObjectId)
-        {
-            if (!_ready || string.IsNullOrEmpty(eventName)) return;
-            ulong id = gameObjectId == 0 ? ListenerId : gameObjectId;
-            Wwise_PostEvent(eventName, id);
-        }
-
-        public static void Post(string eventName, Component host)
-        {
-            ulong id = ListenerId;
-            if (host != null)
-            {
-                var emitter = host.GetComponent<WwiseEmitter>();
-                if (emitter != null && emitter.Id != 0)
-                    id = emitter.Id;
-            }
-            Post(eventName, id);
+            if (!EnsureStarted() || string.IsNullOrEmpty(eventName)) return false;
+            return AkSoundEngine.PostEvent(eventName, host.gameObject) != AkSoundEngine.AK_INVALID_PLAYING_ID;
         }
 
         public static void SetState(string group, string state)
         {
-            if (_ready)
-                Wwise_SetState(group, state);
+            if (EnsureStarted())
+                AkSoundEngine.SetState(group, state);
         }
 
-        public static void SetSwitch(string group, string value, ulong gameObjectId)
+        public static void SetSwitch(string group, string value, Component host)
         {
-            if (_ready)
-                Wwise_SetSwitch(group, value, gameObjectId == 0 ? ListenerId : gameObjectId);
+            if (EnsureStarted() && host != null)
+                AkSoundEngine.SetSwitch(group, value, host.gameObject);
         }
 
         public static void SetRTPC(string name, float value)
         {
-            if (_ready)
-                Wwise_SetRTPC(name, value);
+            if (EnsureStarted())
+                AkSoundEngine.SetRTPCValue(name, value);
         }
 
-        static bool BankLoaded(int result)
+        static void EnsureMenuListener()
         {
-            return result == AkSuccess || result == AkBankAlreadyLoaded;
+            if (_menuListener != null) return;
+            var root = AkInitializer.GetAkInitializerGameObject();
+            if (root == null) return;
+
+            var go = new GameObject("MenuListener");
+            go.SetActive(false);
+            go.transform.SetParent(root.transform, false);
+            _menuListener = go.AddComponent<AkAudioListener>();
+            _menuListener.ScalingFactor = 1f;
+            go.SetActive(true);
+            _menuListener.SetIsDefaultListener(true);
         }
 
         static void Report(string message)
@@ -176,80 +151,6 @@ namespace SeriousGameBPD.Audio
             if (_reportedFailure) return;
             _reportedFailure = true;
             Debug.LogWarning(message);
-        }
-
-        [DllImport("WwiseGame", CharSet = CharSet.Unicode)]
-        static extern int Wwise_Init(string bankPath);
-
-        [DllImport("WwiseGame")]
-        static extern void Wwise_Term();
-
-        [DllImport("WwiseGame")]
-        static extern void Wwise_Tick();
-
-        [DllImport("WwiseGame")]
-        static extern int Wwise_LoadBank(string name);
-
-        [DllImport("WwiseGame")]
-        static extern int Wwise_Register(ulong id, string name);
-
-        [DllImport("WwiseGame")]
-        static extern int Wwise_Unregister(ulong id);
-
-        [DllImport("WwiseGame")]
-        static extern int Wwise_SetTwoOpenings(
-            ulong id,
-            double ax, double ay, double az,
-            double bx, double by, double bz);
-
-        [DllImport("WwiseGame")]
-        static extern int Wwise_Suspend();
-
-        [DllImport("WwiseGame")]
-        static extern int Wwise_Wake();
-
-        [DllImport("WwiseGame")]
-        static extern int Wwise_SetPosition(
-            ulong id, double x, double y, double z,
-            float fx, float fy, float fz, float tx, float ty, float tz);
-
-        [DllImport("WwiseGame")]
-        static extern int Wwise_PostEvent(string name, ulong id);
-
-        [DllImport("WwiseGame", CharSet = CharSet.Ansi)]
-        static extern int Wwise_SetState(string group, string state);
-
-        [DllImport("WwiseGame", CharSet = CharSet.Ansi)]
-        static extern int Wwise_SetSwitch(string group, string value, ulong id);
-
-        [DllImport("WwiseGame", CharSet = CharSet.Ansi)]
-        static extern int Wwise_SetRTPC(string name, float value);
-    }
-
-    /// <summary>
-    /// Game object 3D de Wwise. La posición se actualiza con el transform de Unity.
-    /// </summary>
-    public class WwiseEmitter : MonoBehaviour
-    {
-        public ulong Id { get; private set; }
-
-        void OnEnable()
-        {
-            if (WwiseAudio.Ready && Id == 0)
-                Id = WwiseAudio.Register(name);
-        }
-
-        void LateUpdate()
-        {
-            if (Id == 0 && WwiseAudio.Ready)
-                Id = WwiseAudio.Register(name);
-            WwiseAudio.SetTransform(Id, transform);
-        }
-
-        void OnDisable()
-        {
-            WwiseAudio.Unregister(Id);
-            Id = 0;
         }
     }
 }

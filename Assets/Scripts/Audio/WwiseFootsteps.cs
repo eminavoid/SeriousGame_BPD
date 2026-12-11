@@ -22,20 +22,13 @@ namespace SeriousGameBPD.Audio
         float _stoppedFor;
         bool _hasStepped;
 
-        public ulong Id
-        {
-            get
-            {
-                var emitter = GetComponent<WwiseEmitter>();
-                return emitter != null ? emitter.Id : 0;
-            }
-        }
-
         void Awake()
         {
             _body = GetComponent<CharacterController>();
-            if (GetComponent<WwiseEmitter>() == null)
-                gameObject.AddComponent<WwiseEmitter>();
+            var emitter = GetComponent<AkGameObj>();
+            if (emitter == null)
+                emitter = gameObject.AddComponent<AkGameObj>();
+            emitter.isEnvironmentAware = false;
             _last = transform.position;
         }
 
@@ -89,7 +82,7 @@ namespace SeriousGameBPD.Audio
                 ? _layout.transform.InverseTransformPoint(transform.position)
                 : transform.position;
             WwiseHouse.Resolve(local, out _, out string surface);
-            WwiseAudio.SetSwitch("Surface", surface, Id);
+            WwiseAudio.SetSwitch("Surface", surface, this);
             WwiseAudio.Post("Play_Footstep", this);
         }
     }

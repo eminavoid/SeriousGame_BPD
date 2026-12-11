@@ -30,7 +30,13 @@ namespace SeriousGameBPD.World
 
             _player = gameObject.GetComponent<VideoPlayer>();
             if (_player == null)
+            {
+                bool wasActive = gameObject.activeSelf;
+                gameObject.SetActive(false);
                 _player = gameObject.AddComponent<VideoPlayer>();
+                _player.audioOutputMode = VideoAudioOutputMode.None;
+                gameObject.SetActive(wasActive);
+            }
             _player.source = VideoSource.Url;
             _player.url = path;
             _player.renderMode = VideoRenderMode.RenderTexture;

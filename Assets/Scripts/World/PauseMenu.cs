@@ -88,7 +88,7 @@ namespace SeriousGameBPD.World
                 _clock.Paused = true;
             }
 
-            WwiseAudio.PauseAll();
+            WwiseAudio.SetRTPC("Menu", 1f);
         }
 
         public void Close()
@@ -110,6 +110,7 @@ namespace SeriousGameBPD.World
             else
             {
                 PlayerLock.Reset();
+                WwiseAudio.PlayInBloque("StartMenu");
                 SceneFlow.LoadBoot();
             }
         }
@@ -136,7 +137,7 @@ namespace SeriousGameBPD.World
                 _clock = null;
             }
 
-            WwiseAudio.ResumeAll();
+            WwiseAudio.SetRTPC("Menu", 0f);
 
             if (!_holdingLock)
                 return;

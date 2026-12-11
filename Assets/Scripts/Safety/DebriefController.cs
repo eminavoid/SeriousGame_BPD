@@ -1,5 +1,6 @@
 using System;
 using System.Text;
+using SeriousGameBPD.Audio;
 using SeriousGameBPD.Core;
 using SeriousGameBPD.Data;
 using SeriousGameBPD.Narrative;
@@ -61,6 +62,9 @@ namespace SeriousGameBPD.Safety
         void BuildUi()
         {
             _built = true;
+            WwiseAudio.PlayInBloque("Briefing");
+            WwiseAudio.SetRTPC("Impulsividad", 0f);
+            WwiseAudio.Post("Stop_All_Except_Music");
             var bg = UITheme.Panel(_host, "BG",
                 Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, UITheme.BgDeep);
 

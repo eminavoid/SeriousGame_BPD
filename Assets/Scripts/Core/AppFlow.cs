@@ -1,4 +1,5 @@
 using System.Collections;
+using SeriousGameBPD.Audio;
 using SeriousGameBPD.Data;
 using SeriousGameBPD.Narrative;
 using SeriousGameBPD.Presentation;
@@ -88,6 +89,7 @@ namespace SeriousGameBPD.Core
 
         public void ShowBoot()
         {
+            WwiseAudio.PlayInBloque("StartMenu");
             PlayerLock.Reset();
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;

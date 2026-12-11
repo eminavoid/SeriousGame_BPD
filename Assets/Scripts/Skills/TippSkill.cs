@@ -74,7 +74,7 @@ namespace SeriousGameBPD.Skills
             {
                 step.text = steps[i];
                 if (i == 2)
-                    WwiseAudio.Post("Play_Body_Breath", WwiseAudio.ListenerId);
+                    WwiseAudio.Post("Play_Body_Breath");
                 float t = 0f;
                 float dur = i == 2 ? 4.5f : 2.2f;
                 while (t < dur)

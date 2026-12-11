@@ -18,5 +18,6 @@ EditorBuildSettings:
     path: Assets/Scenes/Debrief.unity
     guid: e03a2c3d4e5f678901234567890abc03
   m_configObjects:
+    com.unity.addressableassets: {fileID: 11400000, guid: 9f3d9ad0b11c4cf4285dfb4f6e23dd11, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0
